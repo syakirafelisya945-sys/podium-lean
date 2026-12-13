@@ -27,8 +27,9 @@ jobs:
           # Generate debug keystore
           keytool -genkey -v -keystore debug.jks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-          # Zip directory contents into unsigned APK
-          zip -r podium-unsigned.apk . -x ".git/*" -x ".github/*" -x "*.apk"
+          # Zip directory contents correctly from root into unsigned APK
+          cd . && zip -r ../podium-unsigned.apk . -x ".git/*" -x ".github/*" -x "*.apk"
+          cd ..
 
           # Align APK
           zipalign -v 4 podium-unsigned.apk podium-aligned.apk
