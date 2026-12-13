@@ -1,0 +1,46 @@
+name: Rebuild Lean Podium APK
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Build Tools & Zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zipalign apksigner
+
+      - name: Package and Sign APK
+        run: |
+          # Generate debug keystore
+          keytool -genkey -v -keystore debug.jks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+          # Zip directory contents into unsigned APK
+          zip -r podium-unsigned.apk . -x ".git/*" -x ".github/*" -x "*.apk"
+
+          # Align APK
+          zipalign -v 4 podium-unsigned.apk podium-aligned.apk
+
+          # Sign APK
+          apksigner sign --ks debug.jks --ks-pass pass:android --key-pass pass:android podium-aligned.apk
+
+          mkdir -p output
+          mv podium-aligned.apk output/Podium-Lean-v0.1.5.1-Signed.apk
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: podium-lean-apk
+          path: output/Podium-Lean-v0.1.5.1-Signed.apk
